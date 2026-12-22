@@ -53,6 +53,18 @@ The social collection is manually curated. It does not automatically sync channe
 
 See [development notes](docs/DEVELOPMENT.md) for route, content and deployment details, and [asset sources](docs/ASSETS.md) for media attribution and font licenses.
 
+## Tariff checker
+
+`tariff/` is a separate web app that looks up HS codes and indicative Maldives import duty. It shares this repository's packages but is not part of the EventCast website or its build.
+
+```sh
+npm run tariff:dev -- --port 4175
+npm run tariff:build   # writes dist-tariff/
+npm run tariff:data    # downloads the rates again; add -- 2024 for another year
+```
+
+Rates come from UNCTAD TRAINS through the World Bank's WITS API; 2023 is the latest year published there as of December 2026. They are standard (MFN) rates at six digits, so one code can show a range. The app links every item to the Maldives Customs search for the current rate. Everyday search words live in `tariff/src/aliases.ts`.
+
 ## Collaboration
 
 This repository is public and can be viewed through its GitHub link. Its owner can invite collaborators through GitHub's repository access settings to grant write access. Make changes on a branch, verify the build and open a pull request for review. Website deployment is a separate action.
