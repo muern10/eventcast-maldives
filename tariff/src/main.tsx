@@ -1,13 +1,16 @@
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ExternalLink, Plus, Search, Trash2 } from "lucide-react";
-import { buildIndex, csvCell, duty, officialUrl, rateText, search } from "./tariff.ts";
+import { buildIndex, csvCell, duty, officialUrl, plainCell, rateText, search } from "./tariff.ts";
 import type { Index, Tariff, TariffData } from "./tariff.ts";
 import "./style.css";
 
 type Item = { id: string; label: string; code: string; value: string };
 const STORE = "tariff-checker-items";
 const EXAMPLES = ["Laptop", "Rice", "Car tyre", "Solar panel", "8517.13"];
+
+// Embedded viewers (such as a sandboxed preview) block downloads, so offer only Copy there.
+const canDownload = window.self === window.top;
 
 const money = (n: number) => n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const range = (d: { min: number; max: number }) => (d.min === d.max ? money(d.min) : `${money(d.min)} – ${money(d.max)}`);
@@ -101,7 +104,7 @@ function ItemRow({ index, item, onChange, onRemove }: {
         ) : <span className="note">No match found. Search for it with another word.</span>}
         {tariff && <span className="full">{tariff.name}</span>}
         {tariff && note(tariff) && <span className="note">{note(tariff)}</span>}
-        <Official query={tariff?.code ?? item.label}>Current official rate</Official>
+        <Official query={tariff?.code ?? item.label}>{tariff ? "Current official rate" : "Search on the Customs website"}</Official>
       </td>
       <td data-label="Rate">{tariff ? <Rate tariff={tariff} /> : "–"}</td>
       <td data-label="Value (MVR)">
@@ -119,6 +122,8 @@ function Checker({ index }: { index: Index }) {
   const [query, setQuery] = useState("");
   const [paste, setPaste] = useState("");
   const [items, setItems] = useState(loadItems);
+  const [cleared, setCleared] = useState<Item[]>([]);
+  const [copied, setCopied] = useState("");
   useEffect(() => {
     try { localStorage.setItem(STORE, JSON.stringify(items)); } catch { /* storage can be blocked; the list still works */ }
   }, [items]);
@@ -136,14 +141,26 @@ function Checker({ index }: { index: Index }) {
     setItems([...items, ...lines.map((l) => newItem(l, search(index, l, 1)[0]?.code ?? ""))]);
     setPaste("");
   }
-  function download() {
-    const rows = [
+  function exportRows() {
+    return [
       ["Item", "HS code", "Description", `Rate (${index.year})`, "Value (MVR)", "Est. duty low", "Est. duty high"],
       ...priced.map(({ item, tariff, owed }) => [
         item.label, item.code, tariff?.name ?? "", tariff ? rateText(tariff) : "", item.value, owed?.min ?? "", owed?.max ?? "",
       ]),
     ];
-    const url = URL.createObjectURL(new Blob(["\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" }));
+  }
+  async function copy() {
+    // Tab-separated text pastes into spreadsheets as columns.
+    const text = exportRows().map((r) => r.map(plainCell).join("\t")).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("Copied. Paste it into a spreadsheet or message.");
+    } catch {
+      setCopied("Copying was blocked by the browser.");
+    }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + exportRows().map((r) => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" }));
     Object.assign(document.createElement("a"), { href: url, download: "tariff-check.csv" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -182,6 +199,9 @@ function Checker({ index }: { index: Index }) {
           <label htmlFor="paste">Add several items, one per line</label>
           <textarea id="paste" rows={4} value={paste} placeholder={"Laptop\nCar tyre\n8517.13"} onChange={(e) => setPaste(e.target.value)} />
           <button className="primary" disabled={!paste.trim()} onClick={addPasted}>Check items</button>
+          {items.length === 0 && cleared.length > 0 && (
+            <p role="status">List cleared. <button onClick={() => { setItems(cleared); setCleared([]); }}>Undo</button></p>
+          )}
           {items.length > 0 && (
             <>
               <p className="hint">Codes are matched from the item name, so confirm each one. Enter the CIF value: goods, insurance and freight.</p>
@@ -201,8 +221,10 @@ function Checker({ index }: { index: Index }) {
                   <strong>{counted.length ? range(total) : "–"}</strong>
                   {missing > 0 && <span>{missing} {missing === 1 ? "item is" : "items are"} not included: no value, code or percentage rate.</span>}
                 </div>
-                <button onClick={download}>Download CSV</button>
-                <button onClick={() => { if (confirm("Remove every item from your list?")) setItems([]); }}>Clear list</button>
+                <button onClick={copy}>Copy list</button>
+                {canDownload && <button onClick={download}>Download CSV</button>}
+                <button onClick={() => { setCleared(items); setItems([]); setCopied(""); }}>Clear list</button>
+                {copied && <p role="status">{copied}</p>}
               </div>
             </>
           )}

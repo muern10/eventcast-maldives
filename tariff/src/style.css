@@ -13,6 +13,9 @@
   color: var(--text);
   background: var(--bg);
 }
+/* Some hosts set the theme on the root element. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 header, main, footer { max-width: 900px; margin: auto; padding: 0 20px; }
@@ -66,6 +69,7 @@ th.num, td.num { text-align: right; }
 .total div { flex: 1 1 260px; }
 .total span, .total strong { display: block; }
 .total strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.total p { flex-basis: 100%; margin: 0; }
 .total span { font-size: 0.9rem; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 680px) {

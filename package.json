@@ -9,7 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "tariff:dev": "vite tariff --host 127.0.0.1",
-    "tariff:build": "tsc -b && vite build tariff --outDir ../dist-tariff --emptyOutDir",
+    "tariff:build": "tsc -b && vite build tariff --base ./ --outDir ../dist-tariff --emptyOutDir",
     "tariff:data": "node tariff/scripts/import-data.mjs"
   },
   "dependencies": {

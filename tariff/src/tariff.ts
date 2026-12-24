@@ -122,8 +122,9 @@ export function duty(t: Tariff, value: number): Duty | null {
 export const officialUrl = (query: string) =>
   `https://www.customs.gov.mv/eServices/findtariff?hsSearchIn=${encodeURIComponent(query)}`;
 
-/** Quote for CSV, and stop spreadsheets from running text as a formula. */
-export function csvCell(value: string | number) {
-  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
+/** One line of text that spreadsheets will not run as a formula. */
+export function plainCell(value: string | number) {
+  const text = String(value).replace(/[\t\r\n]+/g, " ");
+  return typeof value === "string" && /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
 }
+export const csvCell = (value: string | number) => `"${plainCell(value).replace(/"/g, '""')}"`;

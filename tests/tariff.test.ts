@@ -53,5 +53,6 @@ test("duty uses the full rate range", () => {
 test("exports and links escape user text", () => {
   assert.equal(csvCell('=1+"a"'), `"'=1+""a"""`);
   assert.equal(csvCell(-5), '"-5"');
+  assert.equal(csvCell("\t=1"), `"' =1"`);
   assert.ok(officialUrl("a&b c").endsWith("=a%26b%20c"));
 });
