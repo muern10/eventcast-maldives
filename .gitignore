@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-tariff/
 *.tsbuildinfo
 .DS_Store
 
